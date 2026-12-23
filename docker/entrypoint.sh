@@ -72,11 +72,11 @@ else
     chmod 755 "$IPFS_DIR" 2>/dev/null || true
 fi
 
-# GunDB data directory
+# Relay data directory
 DATA_DIR="${DATA_DIR:-/data/relay-data}"
-echo "🔐 Setting permissions for GunDB data volume at ${DATA_DIR}..."
+echo "🔐 Setting permissions for Relay data volume at ${DATA_DIR}..."
 if [ -d "$DATA_DIR" ]; then
-    echo "✅ GunDB data directory exists, preserving existing data"
+    echo "✅ Relay data directory exists, preserving existing data"
     # Only update permissions, don't modify existing files
     chown -R node:node "$DATA_DIR" || true
     chmod 755 "$DATA_DIR" || true
@@ -84,21 +84,11 @@ if [ -d "$DATA_DIR" ]; then
     find "$DATA_DIR" -type f -exec chmod 644 {} \; 2>/dev/null || true
     find "$DATA_DIR" -type d -exec chmod 755 {} \; 2>/dev/null || true
 else
-    echo "📁 Creating new GunDB data directory"
+    echo "📁 Creating new Relay data directory"
     mkdir -p "$DATA_DIR"
     chown -R node:node "$DATA_DIR" || true
     chmod 755 "$DATA_DIR" || true
 fi
-
-# Relay keys directory (for SEA keypair)
-KEYS_DIR="${RELAY_SEA_KEYPAIR_PATH%/*}"
-if [ -z "$KEYS_DIR" ] || [ "$KEYS_DIR" = "$RELAY_SEA_KEYPAIR_PATH" ]; then
-    KEYS_DIR="/data/keys"
-fi
-echo "🔐 Setting permissions for relay keys directory at ${KEYS_DIR}..."
-mkdir -p "$KEYS_DIR"
-chown -R node:node "$KEYS_DIR" || true
-chmod 755 "$KEYS_DIR" || true
 
 # Ensure node user's home directory exists and has correct permissions
 echo "🔐 Setting permissions for node user home directory at /home/node..."
@@ -106,71 +96,11 @@ mkdir -p /home/node
 chown -R node:node /home/node || true
 chmod 755 /home/node || true
 
-# Auto-generate SEA keypair if not configured and keypair file doesn't exist
-KEYPAIR_FILE="${RELAY_SEA_KEYPAIR_PATH:-/data/keys/relay-keypair.json}"
-
-# If RELAY_SEA_KEYPAIR_PATH points to a directory, append default filename
-if [ -n "$RELAY_SEA_KEYPAIR_PATH" ] && [ -d "$RELAY_SEA_KEYPAIR_PATH" ]; then
-    echo "📁 RELAY_SEA_KEYPAIR_PATH is a directory, using default filename"
-    KEYPAIR_FILE="${RELAY_SEA_KEYPAIR_PATH}/relay-keypair.json"
-elif [ -n "$RELAY_SEA_KEYPAIR_PATH" ]; then
-    # Handle case where path ends with / (directory notation) - POSIX compliant
-    case "$RELAY_SEA_KEYPAIR_PATH" in
-        */)
-            KEYPAIR_FILE="${RELAY_SEA_KEYPAIR_PATH}relay-keypair.json"
-            ;;
-    esac
-fi
-
-if [ -z "$RELAY_SEA_KEYPAIR" ] && [ ! -f "$KEYPAIR_FILE" ]; then
-    echo "🔑 No SEA keypair found, generating new one at ${KEYPAIR_FILE}..."
-    # Ensure directory exists
-    KEYPAIR_DIR=$(dirname "$KEYPAIR_FILE")
-    if [ "$KEYPAIR_DIR" != "." ] && [ "$KEYPAIR_DIR" != "/" ]; then
-        mkdir -p "$KEYPAIR_DIR"
-        chown node:node "$KEYPAIR_DIR" || true
-        chmod 755 "$KEYPAIR_DIR" || true
-    fi
-    
-    # Use the standalone script to generate keypair
-    if [ -f "/app/relay/scripts/generate-relay-keys-standalone.cjs" ]; then
-        node /app/relay/scripts/generate-relay-keys-standalone.cjs "$KEYPAIR_FILE" && \
-        echo "✅ SEA keypair generated successfully!" && \
-        chown node:node "$KEYPAIR_FILE" && \
-        chmod 600 "$KEYPAIR_FILE"
-    else
-        # Fallback: generate inline with Node.js using Zen
-        echo "⚠️  Standalone script not found, using inline Zen generation..."
-        node --input-type=module -e "
-            import ZEN from 'zen';
-            import fs from 'fs';
-            ZEN.pair().then(pair => {
-                fs.writeFileSync('$KEYPAIR_FILE', JSON.stringify(pair, null, 2));
-                console.log('✅ SEA keypair generated at $KEYPAIR_FILE');
-            }).catch(err => {
-                console.error('❌ Failed to generate keypair:', err);
-                process.exit(1);
-            });
-        " && chown node:node "$KEYPAIR_FILE" && chmod 600 "$KEYPAIR_FILE"
-    fi
-    # Set the environment variable for this session
-    export RELAY_SEA_KEYPAIR_PATH="$KEYPAIR_FILE"
-else
-    if [ -n "$RELAY_SEA_KEYPAIR" ]; then
-        echo "✅ Using SEA keypair from RELAY_SEA_KEYPAIR environment variable"
-    elif [ -f "$KEYPAIR_FILE" ]; then
-        echo "✅ Using existing SEA keypair from ${KEYPAIR_FILE}"
-    fi
-fi
-
-
-# Backwards compatibility: handle legacy radata directory if it exists
-LEGACY_RADATA_DIR="/app/relay/data"
-if [ -d "$LEGACY_RADATA_DIR" ]; then
-    echo "🔐 Updating permissions for legacy radata directory..."
-    chown -R node:node "$LEGACY_RADATA_DIR" || true
-else
-    echo "ℹ️ Legacy radata directory not found, skipping."
+# API keys and file metadata are stored here
+APP_DATA_DIR="/app/relay/data"
+if [ -d "$APP_DATA_DIR" ]; then
+    echo "🔐 Updating permissions for ${APP_DATA_DIR}..."
+    chown -R node:node "$APP_DATA_DIR" || true
 fi
 
 # Check if IPFS authentication is configured

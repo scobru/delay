@@ -6,13 +6,8 @@ const pageTitles: Record<string, { title: string; description: string }> = {
   "/": { title: "Relay Status", description: "Global network health and node metrics" },
   "/stats": { title: "Live Metrics", description: "Real-time performance monitoring" },
   "/files": { title: "Storage Manager", description: "IPFS pin management and cloud uploads" },
-  "/explore": { title: "Data Explorer", description: "Deep dive into ZenDB graph structures" },
-  "/network": { title: "Peer Network", description: "P2P connection statistics and topology" },
   "/settings": { title: "Configuration", description: "Security keys and system preferences" },
   "/api-keys": { title: "Access Tokens", description: "Manage your API authentication keys" },
-  "/charts": { title: "Analytics", description: "Historical data and usage trends" },
-  "/visual-graph": { title: "Network Graph", description: "Interactive 3D graph visualization" },
-  "/graph-explorer": { title: "Graph Navigator", description: "Explore nodes and relations" },
   "/api-docs": { title: "API Reference", description: "Documentation for Delay Relay API" },
 };
 

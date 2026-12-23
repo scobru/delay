@@ -21,7 +21,7 @@ export function adminAuthMiddleware(req: Request, res: Response, next: NextFunct
   const authHeader = req.headers["authorization"];
   const bearerToken = authHeader && authHeader.split(" ")[1];
 
-  // Check custom token header (for Gun/Wormhole compatibility)
+  // Check custom token header
   const customToken = req.headers["token"] as string | undefined;
 
   // Accept either format

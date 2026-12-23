@@ -57,6 +57,5 @@ export const loggers = {
   ipfs: createLogger("ipfs-client"),
   bullet: createLogger("bullet-catcher"),
   uploads: createLogger("uploads"),
-  visualGraph: createLogger("visual-graph"),
 };
 

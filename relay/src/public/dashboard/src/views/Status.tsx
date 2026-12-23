@@ -10,9 +10,6 @@ interface HealthData {
 }
 
 interface StatsData {
-  connectedPeers?: number;
-  gunPeers?: number;
-  zenPeers?: number;
   memory?: { heapUsed: number };
 }
 
@@ -20,16 +17,14 @@ function Status() {
   const { isAuthenticated, getAuthHeaders } = useAuth();
   const [health, setHealth] = useState<HealthData | null>(null);
   const [stats, setStats] = useState<StatsData | null>(null);
-  const [zenApiOnline, setZenApiOnline] = useState<boolean>(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function fetchData() {
       try {
-        const [healthRes, statsRes, zenRes] = await Promise.all([
+        const [healthRes, statsRes] = await Promise.all([
           fetch("/api/v1/health", { headers: getAuthHeaders() }),
           fetch("/api/v1/system/stats.json", { headers: getAuthHeaders() }),
-          fetch("/status").catch(() => null),
         ]);
 
         const healthData = await healthRes.json();
@@ -37,15 +32,8 @@ function Status() {
 
         setHealth(healthData.data || healthData);
         setStats(statsData);
-        
-        if (zenRes && zenRes.status === 200) {
-          setZenApiOnline(true);
-        } else {
-          setZenApiOnline(false);
-        }
       } catch (error) {
         console.error("Failed to fetch status:", error);
-        setZenApiOnline(false);
       } finally {
         setLoading(false);
       }
@@ -87,7 +75,7 @@ function Status() {
                 {health?.relayName || "Delay Relay"}
               </h2>
               <p className="text-primary-content/70 max-w-md leading-relaxed">
-                Decentralized infrastructure powered by <span className="text-white font-semibold">ZenDB</span> & <span className="text-white font-semibold">IPFS</span>. Running efficiently on your local node.
+                Decentralized infrastructure powered by <span className="text-white font-semibold">IPFS</span>. Running efficiently on your local node.
               </p>
             </div>
           </div>
@@ -102,21 +90,7 @@ function Status() {
       </div>
 
       {/* Modern Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="glass-card p-6 rounded-2xl group hover:border-primary/30 transition-all cursor-default">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16z"/><path d="M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>
-            </div>
-            <span className="text-xs font-bold text-success">LIVE</span>
-          </div>
-          <div className="stat-title text-sm opacity-60 font-medium">Connected Peers</div>
-          <div className="text-3xl font-bold tracking-tight my-1">{stats?.connectedPeers || 0}</div>
-          <div className="text-xs opacity-50 flex gap-2">
-             <span>ZEN: {stats?.zenPeers || 0}</span>
-          </div>
-        </div>
-
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <div className="glass-card p-6 rounded-2xl group hover:border-secondary/30 transition-all cursor-default">
           <div className="flex items-center justify-between mb-4">
             <div className="w-10 h-10 rounded-xl bg-secondary/10 flex items-center justify-center text-secondary group-hover:scale-110 transition-transform">
@@ -154,7 +128,6 @@ function Status() {
           </div>
           <div className="stat-title text-sm opacity-60 font-medium">Active Engines</div>
           <div className="flex gap-2 mt-2">
-             <span className="badge gradient-secondary border-0 font-bold">ZEN</span>
              <span className="badge bg-neutral text-neutral-content border-0 font-bold">IPFS</span>
           </div>
           <div className="text-xs opacity-50 mt-2">All systems functional</div>
@@ -180,19 +153,6 @@ function Status() {
               <div>
                 <h4 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">Storage Manager</h4>
                 <p className="text-sm opacity-60 leading-tight">Upload and pin your files to the IPFS network securely.</p>
-              </div>
-            </Link>
-
-            <Link
-              to="/visual-graph"
-              className="glass-card group hover:bg-secondary/5 transition-all p-6 rounded-2xl border-transparent hover:border-secondary/20 flex gap-4"
-            >
-              <div className="w-14 h-14 rounded-xl bg-secondary/10 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform shrink-0">
-                🕸️
-              </div>
-              <div>
-                <h4 className="font-bold text-lg mb-1 group-hover:text-secondary transition-colors">Graph Explorer</h4>
-                <p className="text-sm opacity-60 leading-tight">Visualize and navigate the decentralized graph data.</p>
               </div>
             </Link>
           </div>
@@ -224,16 +184,8 @@ function Status() {
              <h4 className="font-bold text-sm uppercase opacity-40 mb-4 tracking-widest">Network Health</h4>
              <ul className="space-y-4">
                 <li className="flex items-center justify-between">
-                   <span className="text-sm">ZEN Relay</span>
-                   <span className={`status-dot ${zenApiOnline ? "online" : "offline"}`}></span>
-                </li>
-                <li className="flex items-center justify-between">
                    <span className="text-sm">IPFS Node</span>
                    <span className="status-dot online"></span>
-                </li>
-                <li className="flex items-center justify-between">
-                   <span className="text-sm">ZEN API</span>
-                   <span className={`status-dot ${zenApiOnline ? "online" : "offline"}`}></span>
                 </li>
              </ul>
           </div>

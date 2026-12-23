@@ -16,11 +16,8 @@ ARG RELAY_HOST
 ARG RELAY_PORT
 ARG RELAY_NAME
 ARG RELAY_ENDPOINT
-ARG RELAY_PROTECTED
 ARG WELCOME_MESSAGE
 ARG RELAY_PATH 
-ARG WORMHOLE_ENABLED
-ARG RELAY_STORE 
 
 ARG NODE_ENV
 ARG LOG_LEVEL
@@ -28,15 +25,8 @@ ARG DEBUG
 
 # --- Authentication ---
 ARG ADMIN_PASSWORD
-ARG RELAY_SEA_KEYPAIR
-ARG RELAY_SEA_KEYPAIR_PATH
-ARG GENERATE_RELAY_KEYS=false
 
-# --- GunDB/Storage ---
-ARG GUN_PEERS
-ARG RELAY_PEERS
-ARG DISABLE_RADISK
-ARG CLEANUP_CORRUPTED_DATA
+# --- Storage ---
 ARG DATA_DIR
 
 # --- IPFS ---
@@ -64,30 +54,20 @@ ARG MINIO_USE_SSL
 ARG MINIO_REGION
 
 # --- Network/Security ---
-ARG AUTO_REPLICATION
 ARG CORS_ORIGINS
 ARG CORS_CREDENTIALS
 ARG STRICT_SESSION_IP
-
-ARG LEGACY_RADATA_DIR
-
-# --- Zen Sync Engine ---
-ARG ZEN_ENABLED
-ARG ZEN_PATH
-ARG ZEN_DATA_DIR
 
 # =============================================================================
 # ENVIRONMENT VARIABLES (Persist ARGs to Runtime)
 # =============================================================================
 
-ENV IPFS_ENABLED=${IPFS_ENABLED} \
-    WORMHOLE_ENABLED=${WORMHOLE_ENABLED}
+ENV IPFS_ENABLED=${IPFS_ENABLED}
 
 ENV RELAY_HOST=${RELAY_HOST} \
     RELAY_PORT=${RELAY_PORT} \
     RELAY_NAME=${RELAY_NAME} \
     RELAY_ENDPOINT=${RELAY_ENDPOINT} \
-    RELAY_PROTECTED=${RELAY_PROTECTED} \
     WELCOME_MESSAGE=${WELCOME_MESSAGE} \
     NODE_ENV=${NODE_ENV} \
     LOG_LEVEL=${LOG_LEVEL} \
@@ -95,14 +75,7 @@ ENV RELAY_HOST=${RELAY_HOST} \
 
 ENV ADMIN_PASSWORD=${ADMIN_PASSWORD}
 
-ENV RELAY_SEA_KEYPAIR=${RELAY_SEA_KEYPAIR} \
-    RELAY_SEA_KEYPAIR_PATH=${RELAY_SEA_KEYPAIR_PATH}
-
-ENV RELAY_PEERS=${RELAY_PEERS} \
-    GUN_PEERS=${GUN_PEERS} \
-    DISABLE_RADISK=${DISABLE_RADISK} \
-    CLEANUP_CORRUPTED_DATA=${CLEANUP_CORRUPTED_DATA} \
-    DATA_DIR=${DATA_DIR}
+ENV DATA_DIR=${DATA_DIR}
 
 ENV IPFS_API_URL=${IPFS_API_URL} \
     IPFS_API_KEY=${IPFS_API_KEY} \
@@ -129,13 +102,9 @@ ENV WORMHOLE_CLEANUP_ENABLED=${WORMHOLE_CLEANUP_ENABLED} \
     WORMHOLE_MAX_AGE_SECS=${WORMHOLE_MAX_AGE_SECS} \
     RELAY_MAX_STORAGE_GB=${RELAY_MAX_STORAGE_GB} \
     RELAY_STORAGE_WARNING_THRESHOLD=${RELAY_STORAGE_WARNING_THRESHOLD} \
-    AUTO_REPLICATION=${AUTO_REPLICATION} \
     CORS_ORIGINS=${CORS_ORIGINS} \
     CORS_CREDENTIALS=${CORS_CREDENTIALS} \
-    STRICT_SESSION_IP=${STRICT_SESSION_IP} \
-    ZEN_ENABLED=${ZEN_ENABLED} \
-    ZEN_PATH=${ZEN_PATH} \
-    ZEN_DATA_DIR=${ZEN_DATA_DIR}
+    STRICT_SESSION_IP=${STRICT_SESSION_IP}
 
 
 
@@ -203,8 +172,6 @@ RUN ln -sf /usr/local/bin/node /usr/bin/node
 RUN useradd -m -s /bin/bash ipfs \
     && mkdir -p /data/ipfs \
     && mkdir -p /data/relay-data \
-    && mkdir -p /data/keys \
-    && mkdir -p /data/zendata \
     && mkdir -p /app/relay \
     && mkdir -p /var/log/supervisor \
     && mkdir -p /home/ipfs/.config/ipfs/denylists \
@@ -246,11 +213,6 @@ RUN rm -f package-lock.json && rm -rf node_modules && \
 # Force include dev dependencies even if NODE_ENV=production is set
 RUN NODE_ENV=development npm install --include=dev
 
-# Restore the missing script/ folder of the zen package.
-# We use the local zen workspace copy (../zen/script) instead of cloning from GitHub
-# to ensure the latest server.js with /status and /.well-known/peers.json HTTP routes is used.
-COPY zen-script/ node_modules/zen/script/
-
 # Build shogun-contracts SDK if needed (for local installations)
 # This ensures the SDK is compiled even if shogun-contracts is installed locally
 RUN if [ -d "node_modules/shogun-contracts/sdk" ] && [ ! -f "node_modules/shogun-contracts/sdk/dist/index.js" ]; then \
@@ -280,30 +242,14 @@ RUN echo "🔍 Verifying dashboard after prune..." && \
     echo "✅ Dashboard verified at /app/relay/src/public/dashboard/dist/" && \
     echo "📍 Full path: $(pwd)/src/public/dashboard/dist/index.html"
 
-# Optionally generate relay SEA keypair if requested
-# This creates the keypair during build time
-RUN if [ "$GENERATE_RELAY_KEYS" = "true" ] && [ -z "$RELAY_SEA_KEYPAIR" ] && [ -z "$RELAY_SEA_KEYPAIR_PATH" ]; then \
-    echo "🔑 Generating relay SEA keypair..." && \
-    mkdir -p /data/keys && \
-    node /app/relay/scripts/generate-relay-keys-standalone.cjs /data/keys/relay-keypair.json && \
-    echo "✅ Keypair generated at /data/keys/relay-keypair.json" && \
-    echo "⚠️  IMPORTANT: Mount this file or copy it to a secure location!"; \
-    else \
-    echo "⏭️  Skipping keypair generation (use GENERATE_RELAY_KEYS=true to enable)"; \
-    fi
-
 # Set proper permissions
 # Note: Volumes will override these permissions, but we set them here for initial setup
 # Use || true to avoid failures if directories don't exist or are already mounted as volumes
 RUN chown -R node:node /app || true \
     && chown -R node:node /data/relay-data || true \
-    && chown -R node:node /data/keys || true \
-    && chown -R node:node /data/zendata || true \
     && chown -R ipfs:ipfs /data/ipfs || true \
     && chmod -R 755 /app/relay/src/public || true \
-    && chmod 755 /data/relay-data || true \
-    && chmod 755 /data/keys || true \
-    && chmod 755 /data/zendata || true
+    && chmod 755 /data/relay-data || true
 
 # Final verification - ensure dashboard is accessible
 RUN echo "🔍 Final dashboard verification..." && \

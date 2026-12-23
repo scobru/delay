@@ -72,14 +72,6 @@ describe("System Routes Security", () => {
     app = express();
     app.use(express.json());
 
-    // Mock gun instance for the router
-    app.set("zenInstance", {
-      _: { opt: { peers: {} } },
-      get: vi.fn().mockReturnThis(),
-      put: vi.fn().mockImplementation((val, cb) => cb({ err: null })),
-      once: vi.fn().mockImplementation((cb) => cb({ test: "data" })),
-    });
-
     app.use("/api/v1/system", systemRouter);
   });
 
@@ -108,17 +100,7 @@ describe("System Routes Security", () => {
     });
   });
 
-  describe("Other protected endpoints", () => {
-    it("should reject unauthenticated access to /alldata", async () => {
-      const response = await request(app).get("/api/v1/system/alldata");
-      expect(response.status).toBe(401);
-    });
-
-    it("should reject unauthenticated access to /node/*", async () => {
-      const response = await request(app).get("/api/v1/system/node/test");
-      expect(response.status).toBe(401);
-    });
-
+  describe("Public endpoints", () => {
     it("should allow public access to /health", async () => {
       const response = await request(app).get("/api/v1/system/health");
       expect(response.status).toBe(200);

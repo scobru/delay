@@ -7,7 +7,6 @@ import fs from "fs";
 import multer from "multer";
 import FormData from "form-data";
 import { secureCompare, hashToken, validateAdminToken, isAdminPasswordConfigured } from "../utils/security";
-import { getZenStorageStats } from "../utils/zen-storage-stats";
 // http import removed
 
 const __filename = fileURLToPath(import.meta.url);
@@ -23,7 +22,7 @@ const tokenAuthMiddleware = (req: Request, res: Response, next: NextFunction) =>
   const authHeader = req.headers["authorization"];
   const bearerToken = authHeader && authHeader.split(" ")[1];
 
-  // Check custom token header (for Gun/Wormhole compatibility)
+  // Check custom token header
   const customToken = req.headers["token"] as string | undefined;
 
   // Accept either format
@@ -55,18 +54,14 @@ const tokenAuthMiddleware = (req: Request, res: Response, next: NextFunction) =>
 import ipfsRouter from "./ipfs";
 import apiKeysRouter from "./api-keys";
 import systemRouter from "./system";
-import debugRouter from "./debug";
-import visualGraphRouter from "./visualGraph";
 // torrentRouter removed
-import authRouter from "./auth";
-import networkRouter from "./network";
 import userUploadsRouter from "./user-uploads";
 import wormholeRouter from "./wormhole";
 
 import { ipfsRequest } from "../utils/ipfs-client";
 import { generateOpenAPISpec } from "../utils/openapi-generator";
 import { loggers } from "../utils/logger";
-import { authConfig, ipfsConfig, packageConfig, relayConfig, storageConfig, zenConfig } from "../config";
+import { authConfig, ipfsConfig, packageConfig, relayConfig, storageConfig } from "../config";
 
 // Rate limiting generale
 const generalLimiter = rateLimit({
@@ -430,11 +425,6 @@ export default async (app: express.Application) => {
     res.sendFile(path.resolve(publicPath, "stats.html"));
   });
 
-  app.get("/charts", (req, res) => {
-    const publicPath = path.resolve(__dirname, "../public");
-    res.sendFile(path.resolve(publicPath, "charts.html"));
-  });
-
   app.get("/services-dashboard", (req, res) => {
     const publicPath = path.resolve(__dirname, "../public");
     res.sendFile(path.resolve(publicPath, "services-dashboard.html"));
@@ -459,13 +449,6 @@ export default async (app: express.Application) => {
     const publicPath = path.resolve(__dirname, "../public");
     res.sendFile(path.resolve(publicPath, "api-keys.html"));
   });
-
-  app.get("/graph", (req, res) => {
-    const publicPath = path.resolve(__dirname, "../public");
-    res.sendFile(path.resolve(publicPath, "graph.html"));
-  });
-
-
 
   app.get("/rpc-console", (req, res) => {
     const publicPath = path.resolve(__dirname, "../public");
@@ -584,20 +567,8 @@ export default async (app: express.Application) => {
     });
   }
 
-  // Route di sistema e debug (always enabled - core functionality)
+  // Route di sistema (always enabled - core functionality)
   app.use(`${baseRoute}/system`, systemRouter);
-  app.use(`${baseRoute}/network`, networkRouter);
-  app.use(`${baseRoute}/debug`, debugRouter);
-
-  // Route per il grafico visivo (always enabled)
-  app.use(`${baseRoute}/visualGraph`, visualGraphRouter);
-
-
-  // Route di autenticazione
-  app.use(`${baseRoute}/auth`, authRouter);
-
-
-
 
   // Route di test per verificare se le route sono registrate correttamente
   app.get(`${baseRoute}/test`, (req, res) => {
@@ -618,9 +589,6 @@ export default async (app: express.Application) => {
       timestamp: Date.now(),
     });
   });
-
-  // Route principale per il visual graph
-  app.use("/visualGraph", visualGraphRouter);
 
   // IPFS API Proxy - for API calls to the IPFS node
   // Example: /api/v0/add, /api/v0/cat, etc.
@@ -731,11 +699,6 @@ export default async (app: express.Application) => {
         warnings.push("Recently started (still initializing)");
       }
 
-      const activeWires = app.get("activeWires") || 0;
-      const totalConnections = app.get("totalConnections") || 0;
-      const zenInstance = app.get("zenInstance");
-      const holsterInstance = app.get("holsterInstance");
-
       const healthData = {
         success: true,
         status,
@@ -748,10 +711,6 @@ export default async (app: express.Application) => {
           hours: Math.floor(uptimeHours * 10) / 10,
           formatted: `${Math.floor(uptimeHours)}h ${Math.floor((uptimeSeconds % 3600) / 60)}m`,
         },
-        connections: {
-          active: activeWires,
-          total: totalConnections,
-        },
         memory: {
           heapUsedMB: Math.round(memUsageMB * 10) / 10,
           heapTotalMB: Math.round(memLimitMB * 10) / 10,
@@ -759,14 +718,9 @@ export default async (app: express.Application) => {
           rssMB: Math.round((memUsage.rss / 1024 / 1024) * 10) / 10,
         },
         relay: {
-          pub: app.get("relayUserPub") || null,
-          epub: (app.get("relayKeyPair") as any)?.epub || null,
           name: relayConfig.name,
         },
         services: {
-          gun: zenInstance ? "active" : "inactive",
-          zen: app.get("zenInstance") ? "active" : "inactive",
-          holster: holsterInstance ? "active" : "inactive",
           ipfs: ipfsConfig.enabled ? "enabled" : "disabled",
         },
         warnings: warnings.length > 0 ? warnings : undefined,
@@ -801,7 +755,6 @@ export default async (app: express.Application) => {
     async (req: Request, res: Response) => {
       try {
         const dataDir = storageConfig.dataDir || path.resolve(process.cwd(), "data");
-        const radataDir = path.resolve(process.cwd(), "radata");
 
         // Helper function to get directory size
         const getDirSize = async (dirPath: string): Promise<{ bytes: number; files: number }> => {
@@ -858,43 +811,21 @@ export default async (app: express.Application) => {
 
         // Calculate sizes for each directory
         const dataStats = await getDirSize(dataDir);
-        const radataStats = await getDirSize(radataDir);
         const ipfsStats = await getDirSize(path.join(dataDir, "ipfs"));
-        const zenStats = await getDirSize(zenConfig.dataDir || path.join(dataDir, "zendata"));
-
-        // Pass the store instance if available for accurate stats
-        const zenStore = req.app.get("zenStore");
-        const gundbStats = await getZenStorageStats();
-
-        const totalBytes = dataStats.bytes + radataStats.bytes + zenStats.bytes;
-
         res.json({
           success: true,
           storage: {
-            total: formatSize(totalBytes),
+            total: formatSize(dataStats.bytes),
             data: {
               ...formatSize(dataStats.bytes),
               path: dataDir,
               files: dataStats.files,
-            },
-            radata: {
-              ...formatSize(radataStats.bytes),
-              path: radataDir,
-              files: radataStats.files,
-              description: "Zen radix storage",
             },
             breakdown: {
               ipfs: {
                 ...formatSize(ipfsStats.bytes),
                 path: path.join(dataDir, "ipfs"),
                 files: ipfsStats.files,
-              },
-
-              zen: {
-                ...formatSize(zenStats.bytes),
-                path: zenConfig.dataDir || path.join(dataDir, "zendata"),
-                files: zenStats.files,
-                description: "ZEN storage (radata)",
               },
             },
           },
@@ -905,104 +836,6 @@ export default async (app: express.Application) => {
         res.status(500).json({
           success: false,
           error: error.message || "Internal server error",
-        });
-      }
-    }
-  );
-
-  /**
-   * POST /api/v1/admin/zen-storage/clear
-   * Clear all ZEN radisk storage on disk and reset in-memory graph
-   * Admin only - requires authentication
-   */
-  app.post(
-    `${baseRoute}/admin/zen-storage/clear`,
-    tokenAuthMiddleware,
-    async (req: Request, res: Response) => {
-      try {
-        const dataDir = storageConfig.dataDir || path.resolve(process.cwd(), "data");
-        const radataDir = path.resolve(process.cwd(), "radata");
-        const zenDir = path.resolve(zenConfig.dataDir || path.join(dataDir, "zendata"));
-        const legacyRadataInsideZen = path.join(zenDir, "radata");
-
-        // Target directories where Zen radisk files might be located
-        const candidateDirs = [
-          zenDir,
-          legacyRadataInsideZen,
-          radataDir,
-        ];
-
-        // Deduplicate directories
-        const uniqueDirs = Array.from(new Set(candidateDirs.map((d) => path.resolve(d))));
-        let totalFilesDeleted = 0;
-        let totalBytesFreed = 0;
-        const clearedPaths: string[] = [];
-
-        for (const dir of uniqueDirs) {
-          const exists = await fs.promises
-            .access(dir)
-            .then(() => true)
-            .catch(() => false);
-
-          if (!exists) continue;
-
-          // Helper to count bytes and files before deletion
-          const countAndRemove = async (targetPath: string) => {
-            try {
-              const stat = await fs.promises.stat(targetPath);
-              if (stat.isDirectory()) {
-                const entries = await fs.promises.readdir(targetPath);
-                for (const entry of entries) {
-                  await countAndRemove(path.join(targetPath, entry));
-                }
-                // Do not remove top-level candidate dir itself to preserve volume mounts
-                if (targetPath !== dir) {
-                  await fs.promises.rm(targetPath, { recursive: true, force: true });
-                }
-              } else {
-                totalBytesFreed += stat.size;
-                totalFilesDeleted++;
-                await fs.promises.rm(targetPath, { force: true });
-              }
-            } catch (e) {
-              // Ignore individual unremovable files
-            }
-          };
-
-          const items = await fs.promises.readdir(dir);
-          for (const item of items) {
-            await countAndRemove(path.join(dir, item));
-          }
-
-          // Ensure base directory remains in place for subsequent writes
-          await fs.promises.mkdir(dir, { recursive: true });
-          clearedPaths.push(dir);
-        }
-
-        // Reset in-memory Zen graph if instance is present
-        const zen = req.app.get("zenInstance");
-        if (zen && zen._ && zen._.graph) {
-          zen._.graph = {};
-        }
-
-        loggers.server.info(
-          { totalFilesDeleted, totalBytesFreed, clearedPaths },
-          "🧹 ZEN storage cleared successfully by admin"
-        );
-
-        res.json({
-          success: true,
-          message: "ZEN storage cleared successfully",
-          filesDeleted: totalFilesDeleted,
-          bytesFreed: totalBytesFreed,
-          clearedPaths,
-          timestamp: Date.now(),
-        });
-      } catch (error: any) {
-        loggers.server.error({ err: error }, "Failed to clear ZEN storage");
-        res.status(500).json({
-          success: false,
-          error: error.message || "Internal server error while clearing ZEN storage",
         });
       }
     }
@@ -1217,7 +1050,6 @@ export default async (app: express.Application) => {
           `${baseRoute}/health`,
           `${baseRoute}/system/health`,
           `${baseRoute}/system/stats`,
-          `${baseRoute}/system/alldata`,
           // API Keys
           `${baseRoute}/api-keys`,
           `${baseRoute}/api-keys/generate`,
@@ -1247,20 +1079,10 @@ export default async (app: express.Application) => {
           // Services
           `${baseRoute}/services/status`,
           `${baseRoute}/services/:service/restart`,
-          // Visual Graph
-          `${baseRoute}/visualGraph`,
         ],
       },
     });
   });
-
-  // Fallback to ZEN.serve for library assets and internal routes
-  // This is placed after specific API routes but before the final catch-all
-  // @ts-ignore
-  const { default: ZEN } = await import("zen");
-  if (ZEN && (ZEN as any).serve) {
-    app.use((ZEN as any).serve);
-  }
 
   // Fallback to index.html per tutte le altre route
   app.get("/*", async (req, res) => {

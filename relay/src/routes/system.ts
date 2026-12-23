@@ -6,7 +6,6 @@ import dns from "dns/promises";
 import { loggers } from "../utils/logger";
 import { packageConfig } from "../config";
 import { config } from "../config/env-config";
-import { ZEN_PATHS, getZenNode } from "../utils/zen-paths";
 import { adminAuthMiddleware } from "../middleware/admin-auth";
 
 // Helper to read the last N lines of a file without loading the entire file into memory
@@ -69,24 +68,12 @@ async function readLastLines(filePath: string, numLines: number): Promise<string
 
 const router: Router = express.Router();
 
-// Middleware per ottenere l'istanza ZEN dal relay
-const getZenInstance = (req: Request): any => {
-  return req.app.get("zenInstance");
-};
-
 // Health check endpoint
 router.get("/health", (req, res) => {
-  // Get relay public key from app context if available
-  const relayPub = req.app.get("relayUserPub") || null;
-
   res.json({
     success: true,
     message: "Delay is running",
     relayName: config.relay.name,
-    relay: {
-      pub: relayPub,
-    },
-    relayPub: relayPub,
     timestamp: Date.now(),
     uptime: process.uptime(),
     version: packageConfig.version || "1.0.0",
@@ -106,62 +93,20 @@ router.get("/relay-info", (req, res) => {
   });
 });
 
-// Zen status endpoint (Public, signed raw signature)
-router.get("/zen-status", async (req, res) => {
-  try {
-    const response = await fetch("http://127.0.0.1:8420/status");
-    const data = await response.text();
-    res.setHeader("Content-Type", "text/plain; charset=utf-8");
-    res.send(data);
-  } catch (error: any) {
-    loggers.server.warn({ err: error.message }, "⚠️ Zen /status not reachable via system API");
-    res.status(503).send("");
-  }
-});
+function getStats() {
+  return {
+    success: true,
+    timestamp: Date.now(),
+    version: packageConfig.version || "1.0.0",
+    uptime: Math.floor(process.uptime() * 1000),
+    memory: process.memoryUsage(),
+    cpu: process.cpuUsage(),
+  };
+}
 
-// All data endpoint (requires authentication)
-router.get("/alldata", adminAuthMiddleware, (req, res) => {
-  try {
-    const gun = getZenInstance(req);
-
-    // Get all data from Gun database
-    getZenNode(gun, ZEN_PATHS.DELAY).once((data: any) => {
-      res.json({
-        success: true,
-        data: data,
-        timestamp: Date.now(),
-      });
-    });
-  } catch (error: any) {
-    loggers.server.error({ err: error }, "❌ All data error");
-    res.status(500).json({
-      success: false,
-      error: error.message,
-    });
-  }
-});
-
-// Stats endpoint (Public)
+// Stats endpoint
 router.get("/stats", adminAuthMiddleware, (req, res) => {
-  try {
-    const statsTracker = req.app.get("statsTracker");
-    if (!statsTracker) {
-      return res.status(503).json({ success: false, error: "Stats tracker not initialized" });
-    }
-
-    const stats = statsTracker.getStats();
-
-    res.json({
-      success: true,
-      ...stats,
-    });
-  } catch (error: any) {
-    loggers.server.error({ err: error }, "❌ Stats error");
-    res.status(500).json({
-      success: false,
-      error: error.message,
-    });
-  }
+  res.json(getStats());
 });
 
 // Stats update endpoint
@@ -199,275 +144,8 @@ router.post("/stats/update", adminAuthMiddleware, (req, res) => {
 
 // Stats JSON endpoint (Public)
 router.get("/stats.json", (req, res) => {
-  try {
-    const statsTracker = req.app.get("statsTracker");
-    if (!statsTracker) {
-      return res.status(503).json({ success: false, error: "Stats tracker not initialized" });
-    }
-
-    const stats = statsTracker.getStats();
-
-    res.setHeader("Content-Type", "application/json");
-    res.setHeader("Cache-Control", "no-cache");
-    res.json(stats);
-  } catch (error: any) {
-    loggers.server.error({ err: error }, "❌ Stats JSON error");
-    res.status(500).json({
-      error: error.message,
-    });
-  }
-});
-
-// Gun node operations
-router.get("/node/*", adminAuthMiddleware, async (req, res) => {
-  try {
-    // @ts-ignore - req.params is an array for wildcard routes
-    const path: string = req.params[0] as string;
-    const gun = getZenInstance(req);
-
-    const node = getZenNode(gun, path);
-
-    // Promisify with timeout
-    const data = await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        resolve(undefined); // Resolve with undefined on timeout to avoid 500 error for empty nodes
-      }, 5000); // 5 second timeout
-
-      node.once((data: any) => {
-        clearTimeout(timer);
-        resolve(data);
-      });
-    });
-
-    if (data === undefined) {
-      // If data is undefined, it might be empty or timed out
-      // We return an empty object or null to indicate "no data found" but success
-      return res.json({
-        success: true,
-        path,
-        data: null,
-        message: "Node not found or timed out",
-        timestamp: Date.now(),
-      });
-    }
-
-    res.json({
-      success: true,
-      path,
-      data: data,
-      timestamp: Date.now(),
-    });
-  } catch (error: any) {
-    loggers.server.error({ err: error, path: req.params as any[0] }, "❌ Gun node GET error");
-    res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : String(error),
-    });
-  }
-});
-
-// ZEN node operations
-router.get("/zen/node/*", adminAuthMiddleware, async (req, res) => {
-  try {
-    // @ts-ignore
-    const path: string = req.params[0] as string;
-    const zen = getZenInstance(req);
-
-    if (!zen) return res.status(503).json({ success: false, error: "ZEN not enabled" });
-
-    const node = getZenNode(zen, path);
-    const data = await new Promise((resolve) => {
-      const timer = setTimeout(() => resolve(undefined), 5000);
-      node.once((data: any) => {
-        clearTimeout(timer);
-        resolve(data);
-      });
-    });
-
-    res.json({
-      success: true,
-      path,
-      data: data || null,
-      message: data === undefined ? "Node not found or timed out" : "Success",
-      timestamp: Date.now(),
-    });
-  } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message });
-  }
-});
-
-router.post("/zen/node/*", adminAuthMiddleware, async (req, res) => {
-  try {
-    // @ts-ignore
-    const path: string = req.params[0] as string;
-    const { data } = req.body;
-    const zen = getZenInstance(req);
-
-    if (!zen) return res.status(503).json({ success: false, error: "ZEN not enabled" });
-    if (!path) return res.status(400).json({ success: false, error: "Path required" });
-
-    const node = getZenNode(zen, path);
-    await new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => reject(new Error("Timeout")), 10000);
-      node.put(data, (ack: any) => {
-        clearTimeout(timeout);
-        if (ack.err) reject(new Error(ack.err));
-        else resolve(ack);
-      });
-    });
-
-    res.json({ success: true, path, data });
-  } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message });
-  }
-});
-
-router.delete("/zen/node/*", adminAuthMiddleware, async (req, res) => {
-  try {
-    // @ts-ignore
-    const path: string = req.params[0] as string;
-    const zen = getZenInstance(req);
-
-    if (!zen) return res.status(503).json({ success: false, error: "ZEN not enabled" });
-
-    const node = getZenNode(zen, path);
-    await new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => reject(new Error("Timeout")), 10000);
-      node.put(null, (ack: any) => {
-        clearTimeout(timeout);
-        if (ack.err) reject(new Error(ack.err));
-        else resolve(ack);
-      });
-    });
-
-    res.json({ success: true, path, message: "Deleted" });
-  } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message });
-  }
-});
-
-router.post("/node/*", adminAuthMiddleware, async (req, res) => {
-  try {
-    // @ts-ignore - req.params is an array for wildcard routes
-    const path: string = req.params[0] as string;
-    const { data } = req.body;
-    const gun = getZenInstance(req);
-
-    if (!path || path.trim() === "") {
-      return res.status(400).json({ success: false, error: "Node path cannot be empty." });
-    }
-
-    if (data === undefined) {
-      return res.status(400).json({
-        success: false,
-        error: "Invalid data: undefined at test.",
-        path: path,
-        receivedBody: req.body,
-      });
-    }
-
-    loggers.server.debug({ path, data }, `📝 Creating node`);
-
-    const node = getZenNode(gun, path);
-
-    try {
-      // Properly promisify the Gun put operation
-      const putResult = await new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => {
-          reject(new Error("Put operation timed out after 10 seconds"));
-        }, 10000);
-
-        try {
-          node.put(data, (ack: any) => {
-            clearTimeout(timeout);
-            if (ack.err) {
-              loggers.server.error({ err: ack.err, path }, `❌ Gun put error`);
-              reject(new Error(ack.err));
-            } else {
-              loggers.server.debug({ path, ack }, `✅ Gun put success`);
-              resolve(ack);
-            }
-          });
-        } catch (syncError) {
-          clearTimeout(timeout);
-          loggers.server.error({ err: syncError, path }, `❌ Synchronous error in put`);
-          reject(syncError);
-        }
-      });
-    } finally {
-      // Reset flag
-    }
-
-    loggers.server.info({ path }, `✅ Node successfully created/updated`);
-    return res.json({ success: true, path, data });
-  } catch (error: any) {
-    loggers.server.error({ err: error, path: req.params as any[0] }, `❌ Error in POST /node/*`);
-    return res.status(500).json({
-      success: false,
-      error: error.message,
-      // @ts-ignore
-      path: req.params[0],
-    });
-  }
-});
-
-router.delete("/node/*", adminAuthMiddleware, async (req, res) => {
-  try {
-    // @ts-ignore - req.params is an array for wildcard routes
-    const path: string = req.params[0] as string;
-    const gun = getZenInstance(req);
-
-    if (!path || path.trim() === "") {
-      return res.status(400).json({ success: false, error: "Node path cannot be empty." });
-    }
-
-    loggers.server.debug({ path }, `🗑️ Deleting node`);
-
-    const node = getZenNode(gun, path);
-
-    try {
-      // Properly promisify the Gun delete operation
-      await new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => {
-          reject(new Error("Delete operation timed out after 10 seconds"));
-        }, 10000);
-
-        try {
-          node.put(null, (ack: any) => {
-            clearTimeout(timeout);
-            if (ack.err) {
-              loggers.server.error({ err: ack.err, path }, `❌ Gun delete error`);
-              reject(new Error(ack.err));
-            } else {
-              loggers.server.debug({ path, ack }, `✅ Gun delete success`);
-              resolve(ack);
-            }
-          });
-        } catch (syncError) {
-          clearTimeout(timeout);
-          loggers.server.error({ err: syncError, path }, `❌ Synchronous error in delete`);
-          reject(syncError);
-        }
-      });
-    } finally {
-      // Reset flag
-    }
-
-    loggers.server.info({ path }, `✅ Node successfully deleted`);
-    return res.json({
-      success: true,
-      path,
-      message: "Node deleted successfully",
-    });
-  } catch (error: any) {
-    loggers.server.error({ err: error, path: req.params as any[0] }, `❌ Error in DELETE /node/*`);
-    return res.status(500).json({
-      success: false,
-      error: error.message,
-      // @ts-ignore
-      path: req.params[0],
-    });
-  }
+  res.setHeader("Cache-Control", "no-cache");
+  res.json(getStats());
 });
 
 // Logs endpoint for real-time relay logs from file
@@ -586,126 +264,6 @@ router.get("/logs", adminAuthMiddleware, async (req, res) => {
   }
 });
 
-// Clear logs endpoint (clears Zen logs only)
-router.delete("/logs", adminAuthMiddleware, (req, res) => {
-  try {
-    const gun = getZenInstance(req);
-    const logsNode = getZenNode(gun, ZEN_PATHS.LOGS);
-
-    try {
-      // Clear Zen logs only (file logs are managed by the system)
-      logsNode.put(null, (ack: any) => {
-        if (ack.err) {
-          loggers.server.error({ err: ack.err }, "❌ Error clearing Zen logs");
-          res.status(500).json({
-            success: false,
-            error: ack.err,
-          });
-        } else {
-          loggers.server.info("✅ Zen logs cleared successfully");
-          res.json({
-            success: true,
-            message: "Zen logs cleared successfully (file logs are managed by the system)",
-            timestamp: Date.now(),
-          });
-        }
-      });
-    } finally {
-      // Reset flag
-    }
-  } catch (error: any) {
-    loggers.server.error({ err: error }, "❌ Clear logs error");
-    res.status(500).json({
-      success: false,
-      error: error.message,
-    });
-  }
-});
-
-// Clear deprecated legacy shogun namespace from Zen database
-router.delete("/legacy-shogun", adminAuthMiddleware, (req, res) => {
-  try {
-    const gun = getZenInstance(req);
-    gun.get("shogun").put(null as any, (ack: any) => {
-      if (ack && ack.err) {
-        loggers.server.error({ err: ack.err }, "❌ Error clearing deprecated shogun namespace");
-        return res.status(500).json({ success: false, error: ack.err });
-      }
-      loggers.server.info("🧹 Deprecated shogun namespace removed from Zen graph");
-      res.json({
-        success: true,
-        message: "Deprecated shogun namespace removed successfully",
-        timestamp: Date.now(),
-      });
-    });
-  } catch (error: any) {
-    loggers.server.error({ err: error }, "❌ Error clearing deprecated shogun namespace");
-    res.status(500).json({ success: false, error: error.message });
-  }
-});
-
-// Peers endpoints
-router.get("/peers", adminAuthMiddleware, (req, res) => {
-  try {
-    const gun = getZenInstance(req);
-
-    // Get peers information
-    // Use optional chaining to prevent crashes if the instance is not fully initialized
-    const peers = gun?._?.opt?.peers || {};
-
-    res.json({
-      success: true,
-      peers: Object.keys(peers),
-      count: Object.keys(peers).length,
-      timestamp: Date.now(),
-    });
-  } catch (error: any) {
-    loggers.server.error({ err: error }, "❌ Peers GET error");
-    res.status(500).json({
-      success: false,
-      error: error.message,
-    });
-  }
-});
-
-router.post("/peers/add", adminAuthMiddleware, (req, res) => {
-  try {
-    const { peer } = req.body;
-    const gun = getZenInstance(req);
-
-    if (!peer) {
-      return res.status(400).json({
-        success: false,
-        error: "Peer URL is required",
-      });
-    }
-
-    // Add peer to Gun if instance and opt method are available
-    if (gun && typeof gun.opt === "function") {
-      gun.opt({ peers: [peer] });
-    } else {
-      loggers.server.warn({ peer }, "⚠️ Cannot add peer: Gun instance or .opt() not available");
-      return res.status(503).json({
-        success: false,
-        error: "Gun instance not ready",
-      });
-    }
-
-    res.json({
-      success: true,
-      message: "Peer added successfully",
-      peer,
-      timestamp: Date.now(),
-    });
-  } catch (error: any) {
-    loggers.server.error({ err: error }, "❌ Peers add error");
-    res.status(500).json({
-      success: false,
-      error: error.message,
-    });
-  }
-});
-
 // Services Logs endpoint
 router.get("/services/:name/logs", adminAuthMiddleware, async (req, res) => {
   try {
@@ -737,7 +295,7 @@ router.get("/services/:name/logs", adminAuthMiddleware, async (req, res) => {
         .then(() => true)
         .catch(() => false);
       if (!exists) logFile = path.join(process.cwd(), "logs", "ipfs.log");
-    } else if (normalizedName.includes("gun") || normalizedName.includes("relay")) {
+    } else if (normalizedName.includes("relay")) {
       logFile = "/var/log/supervisor/relay.log";
       const exists = await fs.promises
         .access(logFile, fs.constants.R_OK)
