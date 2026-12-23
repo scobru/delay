@@ -35,6 +35,7 @@ import {
 } from "./config/env-config";
 
 import { startWormholeCleanup } from "./utils/wormhole-cleanup";
+import { startTransferExpiry } from "./routes/wormhole";
 import { tokenAuthMiddleware } from "./middleware/token-auth";
 import { secureCompare, hashToken, createProductionErrorHandler, isOriginAllowed, validateAdminToken } from "./utils/security";
 
@@ -861,7 +862,9 @@ async function initializeServer() {
     }, 100);
   });
 
-  // Start wormhole cleanup scheduler for orphaned transfer cleanup
+  startTransferExpiry();
+
+  // Same cleanup for transfers sent through ZEN by older Freehole versions
   if (wormholeConfig.enabled) {
     startWormholeCleanup(zen);
     loggers.server.info(`✅ Wormhole cleanup started`);

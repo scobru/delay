@@ -61,6 +61,7 @@ import visualGraphRouter from "./visualGraph";
 import authRouter from "./auth";
 import networkRouter from "./network";
 import userUploadsRouter from "./user-uploads";
+import wormholeRouter from "./wormhole";
 
 import { ipfsRequest } from "../utils/ipfs-client";
 import { generateOpenAPISpec } from "../utils/openapi-generator";
@@ -567,6 +568,9 @@ export default async (app: express.Application) => {
 
   // User Uploads & Metadata Map
   app.use(`${baseRoute}/user-uploads`, tokenAuthMiddleware, userUploadsRouter);
+
+  // Freehole rendezvous
+  app.use(`${baseRoute}/wormhole`, wormholeRouter);
 
   // Route per IPFS (conditional)
   if (ipfsConfig.enabled) {
@@ -1217,6 +1221,9 @@ export default async (app: express.Application) => {
           // API Keys
           `${baseRoute}/api-keys`,
           `${baseRoute}/api-keys/generate`,
+          // Freehole rendezvous
+          `${baseRoute}/wormhole/:id`,
+          `${baseRoute}/wormhole/:id/reply`,
           // IPFS (aligned with Kubo API)
           `${baseRoute}/ipfs/upload`,
           `${baseRoute}/ipfs/status`,
