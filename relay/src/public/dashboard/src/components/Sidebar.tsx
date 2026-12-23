@@ -78,57 +78,6 @@ const Icons = {
       <circle cx="7.5" cy="15.5" r="5.5" />
     </svg>
   ),
-  charts: (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
-      <path d="M22 12A10 10 0 0 0 12 2v10z" />
-    </svg>
-  ),
-  visualGraph: (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="18" cy="5" r="3" />
-      <circle cx="6" cy="12" r="3" />
-      <circle cx="18" cy="19" r="3" />
-      <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
-      <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
-    </svg>
-  ),
-  graphExplorer: (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="11" cy="11" r="8" />
-      <path d="m21 21-4.3-4.3" />
-    </svg>
-  ),
   apiDocs: (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -176,9 +125,6 @@ const navItems: NavItem[] = [
   { path: "/stats", icon: Icons.stats, label: "Live Stats", group: "main" },
   { path: "/files", icon: Icons.files, label: "Files", group: "storage" },
   { path: "/api-keys", icon: Icons.apiKeys, label: "API Keys", group: "tools" },
-  { path: "/charts", icon: Icons.charts, label: "Charts", group: "tools" },
-  { path: "/visual-graph", icon: Icons.visualGraph, label: "Visual Graph", group: "tools" },
-  { path: "/graph-explorer", icon: Icons.graphExplorer, label: "Graph Explorer", group: "tools" },
   { path: "/api-docs", icon: Icons.apiDocs, label: "API Docs", group: "tools" },
   { path: "/settings", icon: Icons.settings, label: "Settings", group: "system" },
 ];

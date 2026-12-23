@@ -2,8 +2,7 @@ import { Router, Request, Response } from "express";
 import { loggers } from "../../utils/logger";
 import { ipfsConfig } from "../../config";
 import type { IpfsRequestOptions } from "./types";
-// @ts-ignore
-import ZEN from "zen";
+import { decryptSea } from "./utils";
 
 const router: Router = Router();
 
@@ -230,7 +229,7 @@ router.get("/cat/:cid/decrypt", async (req: Request, res: Response) => {
               const tokenForDecrypt =
                 typeof token === "string" ? token : Array.isArray(token) ? token[0] : "";
               if (typeof tokenForDecrypt === "string") {
-                decrypted = await (ZEN as any).decrypt(encryptedObject, tokenForDecrypt);
+                decrypted = decryptSea(encryptedObject, tokenForDecrypt);
               } else {
                 decrypted = null;
               }

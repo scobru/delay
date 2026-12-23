@@ -38,19 +38,6 @@ vi.mock("../config/env-config", () => ({
   },
 }));
 
-vi.mock("../utils/zen-paths", () => ({
-  ZEN_PATHS: {
-    DELAY: "delay",
-    SHOGUN: "delay",
-    LOGS: "logs",
-  },
-  getZenNode: vi.fn(() => ({
-    once: vi.fn(),
-    put: vi.fn(),
-    get: vi.fn(() => ({ put: vi.fn() })),
-  })),
-}));
-
 // Mock admin-auth middleware to bypass it
 vi.mock("../middleware/admin-auth", () => ({
   adminAuthMiddleware: (req: any, res: any, next: any) => {

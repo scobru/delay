@@ -75,14 +75,6 @@ describe("Service Logs Path Traversal Security", () => {
     app = express();
     app.use(express.json());
 
-    // Mock gun instance for the router
-    app.set("zenInstance", {
-      _: { opt: { peers: {} } },
-      get: vi.fn().mockReturnThis(),
-      put: vi.fn().mockImplementation((val, cb) => cb({ err: null })),
-      once: vi.fn().mockImplementation((cb) => cb({ test: "data" })),
-    });
-
     app.use("/api/v1/system", systemRouter);
   });
 

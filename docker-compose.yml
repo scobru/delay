@@ -10,7 +10,7 @@ services:
       - "8080:8080" # IPFS Gateway
       - "4001:4001" # IPFS Swarm
     volumes:
-      # Persist all data in a single volume (IPFS, GunDB, Keys, ZEN)
+      # Persist all data in a single volume (IPFS, relay data)
       - shogun-data:/data
       # Mount logs for debugging (optional, can be removed in production)
       - ./logs:/var/log/supervisor
@@ -24,27 +24,18 @@ services:
       - RELAY_PORT=8420
       - RELAY_NAME=delay
       - RELAY_PATH=public
-      - RELAY_STORE=true
-      - RELAY_QR=true
-      - RELAY_PROTECTED=false
       # ============================================================================
       # AUTHENTICATION
       # ============================================================================
       - ADMIN_PASSWORD=shogun2025
-      # Relay GunDB User - REQUIRED: RELAY_SEA_KEYPAIR or RELAY_SEA_KEYPAIR_PATH
-      # Example: RELAY_SEA_KEYPAIR='{"pub":"...","priv":"...","epub":"...","epriv":"..."}'
-      - RELAY_SEA_KEYPAIR_PATH=/data/keys/relay-keypair.json
       # ============================================================================
       # MODULE ENABLED FLAGS (true/false to enable/disable modules)
       # ============================================================================
       - IPFS_ENABLED=${IPFS_ENABLED:-true}
-      - WORMHOLE_ENABLED=${WORMHOLE_ENABLED:-false}
       # ============================================================================
-      # GUNDB/STORAGE
+      # STORAGE
       # ============================================================================
       - DATA_DIR=/data/relay-data
-      - DISABLE_RADISK=false
-      - RELAY_PEERS=
       # ============================================================================
       # IPFS
       # ============================================================================
@@ -65,18 +56,8 @@ services:
       # ============================================================================
       # NETWORK/SECURITY
       # ============================================================================
-      - AUTO_REPLICATION=true
       - CORS_ORIGINS=*
       - CORS_CREDENTIALS=true
-      # ============================================================================
-      # ZEN SYNC ENGINE
-      # ============================================================================
-      - ZEN_ENABLED=true
-      - ZEN_PATH=/zen
-      - ZEN_DATA_DIR=/data/zendata
-      # ============================================================================
-      # ============================================================================
-      # ============================================================================
 
     restart: unless-stopped
     healthcheck:

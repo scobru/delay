@@ -29,9 +29,6 @@ export const HOT_RELOADABLE_KEYS = [
   "RELAY_MAX_STORAGE_GB",
   "RELAY_STORAGE_WARNING_THRESHOLD",
   "IPFS_PIN_TIMEOUT_MS",
-
-  // Replication
-  "AUTO_REPLICATION",
 ] as const;
 
 export type HotReloadableKey = (typeof HOT_RELOADABLE_KEYS)[number];
@@ -44,19 +41,12 @@ export const RESTART_REQUIRED_KEYS = [
   "RELAY_HOST",
   "RELAY_PORT",
   "RELAY_NAME",
-  "RELAY_PEERS",
-  "RELAY_PROTECTED",
 
   // Authentication
   "ADMIN_PASSWORD",
 
-  // Keys
-  "RELAY_SEA_KEYPAIR",
-  "RELAY_SEA_KEYPAIR_PATH",
-
   // Module Enable Flags
   "IPFS_ENABLED",
-  "WORMHOLE_ENABLED",
 
   // URLs / Endpoints
   "IPFS_API_URL",
@@ -67,7 +57,6 @@ export const RESTART_REQUIRED_KEYS = [
 
   // Storage
   "DATA_DIR",
-  "DISABLE_RADISK",
 ] as const;
 
 type RestartRequiredKey = (typeof RESTART_REQUIRED_KEYS)[number];

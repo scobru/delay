@@ -1,3 +1,4 @@
+import { createDecipheriv, createHash } from "crypto";
 import { ipfsConfig } from "../../config";
 
 
@@ -79,4 +80,24 @@ export function detectContentType(buffer: Buffer): string {
   }
 
   return "application/octet-stream";
+}
+
+/**
+ * Decrypt a file stored in the SEA format (AES-256-GCM, base64 fields) by older clients.
+ * @throws if the password is wrong or the data was altered
+ */
+export function decryptSea(data: { ct: string; iv: string; s: string }, password: string): any {
+  const salt = Buffer.from(data.s, "base64").toString("latin1");
+  const key = createHash("sha256").update(password + salt).digest();
+  const ct = Buffer.from(data.ct, "base64");
+  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(data.iv, "base64"), {
+    authTagLength: 16,
+  });
+  decipher.setAuthTag(ct.subarray(-16));
+  const text = decipher.update(ct.subarray(0, -16), undefined, "utf8") + decipher.final("utf8");
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
 }

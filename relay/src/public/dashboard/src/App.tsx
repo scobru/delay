@@ -6,10 +6,7 @@ import Files from "./views/Files";
 // Torrents import removed
 import Settings from "./views/Settings";
 import ApiKeys from "./views/ApiKeys";
-import Charts from "./views/Charts";
 import ApiDocs from "./views/ApiDocs";
-import VisualGraph from "./views/VisualGraph";
-import GraphExplorer from "./views/GraphExplorer";
 
 function App() {
   return (
@@ -20,9 +17,6 @@ function App() {
         <Route path="files" element={<Files />} />
         {/* Torrents route removed */}
         <Route path="api-keys" element={<ApiKeys />} />
-        <Route path="charts" element={<Charts />} />
-        <Route path="visual-graph" element={<VisualGraph />} />
-        <Route path="graph-explorer" element={<GraphExplorer />} />
         <Route path="api-docs" element={<ApiDocs />} />
 
         <Route path="settings" element={<Settings />} />

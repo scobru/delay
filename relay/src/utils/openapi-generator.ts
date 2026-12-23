@@ -79,13 +79,6 @@ export function generateOpenAPISpec(baseUrl: string = "http://localhost:8421"): 
                 formatted: { type: "string" },
               },
             },
-            connections: {
-              type: "object",
-              properties: {
-                active: { type: "number" },
-                total: { type: "number" },
-              },
-            },
             memory: {
               type: "object",
               properties: {
@@ -98,7 +91,6 @@ export function generateOpenAPISpec(baseUrl: string = "http://localhost:8421"): 
             relay: {
               type: "object",
               properties: {
-                pub: { type: "string" },
                 name: { type: "string" },
                 host: { type: "string" },
                 port: { type: "number" },
@@ -107,7 +99,6 @@ export function generateOpenAPISpec(baseUrl: string = "http://localhost:8421"): 
             services: {
               type: "object",
               properties: {
-                gun: { type: "string" },
                 ipfs: { type: "string" },
               },
             },
@@ -253,7 +244,7 @@ export function generateOpenAPISpec(baseUrl: string = "http://localhost:8421"): 
           tags: ["User Uploads"],
           summary: "Get system hashes map",
           description:
-            "Get the complete system hashes map with metadata for all files. Returns all file metadata stored in the Zen systemhash node.",
+            "Get the complete system hashes map with metadata for all files.",
           operationId: "getSystemHashesMap",
           security: [{ bearerAuth: [] }, { tokenHeader: [] }],
           responses: {
@@ -695,7 +686,7 @@ export function generateOpenAPISpec(baseUrl: string = "http://localhost:8421"): 
           tags: ["User Uploads"],
           summary: "Save file metadata to system hash map",
           description:
-            "Save file or directory metadata to the Zen systemhash node. Used by drive applications to track file metadata.",
+            "Save file or directory metadata. Used by drive applications to track file metadata.",
           operationId: "saveSystemHash",
           security: [{ bearerAuth: [] }, { tokenHeader: [] }],
           requestBody: {
@@ -771,7 +762,7 @@ export function generateOpenAPISpec(baseUrl: string = "http://localhost:8421"): 
               },
             },
             "500": {
-              description: "Server error - Zen not available",
+              description: "Server error",
               content: {
                 "application/json": {
                   schema: { $ref: "#/components/schemas/Error" },
@@ -787,7 +778,7 @@ export function generateOpenAPISpec(baseUrl: string = "http://localhost:8421"): 
           tags: ["User Uploads"],
           summary: "Remove file metadata from system hash map",
           description:
-            "Remove file metadata from the Zen systemhash node. Used when deleting files from drive applications.",
+            "Remove file metadata. Used when deleting files from drive applications.",
           operationId: "removeSystemHash",
           security: [{ bearerAuth: [] }, { tokenHeader: [] }],
           parameters: [
@@ -849,38 +840,10 @@ export function generateOpenAPISpec(baseUrl: string = "http://localhost:8421"): 
               },
             },
             "500": {
-              description: "Server error - Zen not available",
+              description: "Server error",
               content: {
                 "application/json": {
                   schema: { $ref: "#/components/schemas/Error" },
-                },
-              },
-            },
-          },
-        },
-      },
-      "/api/v1/visualGraph": {
-        get: {
-          tags: ["Visual Graph"],
-          summary: "Visual Graph Interface",
-          description: "Get the visual graph HTML interface",
-          operationId: "getVisualGraph",
-          responses: {
-            "200": {
-              description: "Visual Graph HTML",
-              content: {
-                "text/html": {
-                  schema: {
-                    type: "string",
-                  },
-                },
-              },
-            },
-            "404": {
-              description: "Not found",
-              content: {
-                "text/plain": {
-                  schema: { type: "string" },
                 },
               },
             },

@@ -41,42 +41,12 @@ fi
 
 echo ""
 
-# Check GunDB data directory
-echo "💾 Checking GunDB data directory (/data/relay-data)..."
+# Check Relay data directory
+echo "💾 Checking Relay data directory (/data/relay-data)..."
 if [ ! -d "/data/relay-data" ]; then
-    echo "ℹ️  GunDB data directory does not exist yet (will be created on startup)"
+    echo "ℹ️  Relay data directory does not exist yet (will be created on startup)"
 else
-    echo "✅ GunDB data directory exists"
-fi
-
-echo ""
-
-# Check relay keys directory
-echo "🔑 Checking relay keys directory..."
-if [ -n "$RELAY_SEA_KEYPAIR" ]; then
-    echo "✅ Relay keys configured via RELAY_SEA_KEYPAIR env var"
-    echo "   Keys are provided via environment (no file needed)"
-elif [ -n "$RELAY_SEA_KEYPAIR_PATH" ]; then
-    echo "✅ Relay keys configured via RELAY_SEA_KEYPAIR_PATH env var"
-    echo "   Keypair path: $RELAY_SEA_KEYPAIR_PATH"
-    if [ -f "$RELAY_SEA_KEYPAIR_PATH" ]; then
-        echo "✅ Relay keypair file found at configured path"
-    else
-        echo "ℹ️  Keypair file not found (will be auto-generated if needed)"
-    fi
-else
-    # No env var configured, check for default file location
-    if [ ! -d "/data/keys" ]; then
-        echo "ℹ️  Relay keys directory does not exist yet (will be created on startup)"
-    else
-        echo "✅ Relay keys directory exists"
-        if [ -f "/data/keys/relay-keypair.json" ]; then
-            echo "✅ Relay keypair found"
-        else
-            echo "⚠️  WARNING: Relay keypair not found (will be auto-generated)"
-            WARNINGS=$((WARNINGS + 1))
-        fi
-    fi
+    echo "✅ Relay data directory exists"
 fi
 
 echo ""

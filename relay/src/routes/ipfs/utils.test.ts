@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getContentTypeFromExtension } from "./utils";
+import { decryptSea, getContentTypeFromExtension } from "./utils";
 
 describe("IPFS utils", () => {
   describe("getContentTypeFromExtension", () => {
@@ -55,6 +55,23 @@ describe("IPFS utils", () => {
       expect(getContentTypeFromExtension("test.js")).toBe("application/javascript");
       expect(getContentTypeFromExtension("test.xml")).toBe("application/xml");
       expect(getContentTypeFromExtension("test.zip")).toBe("application/zip");
+    });
+  });
+
+  describe("decryptSea", () => {
+    // Checked against ZEN.decrypt() before the zen dependency was removed
+    const encrypted = {
+      ct: "mGmZGe/PjAgljJTi5SqFHZeg/g9ma+B2TX73oDc1hcZ549cmUPUUn4earteHFOI=",
+      iv: "ABEiM0RVZneImaq7",
+      s: "AcgD+gWAB/8=",
+    };
+
+    it("decrypts files stored in the SEA format", () => {
+      expect(decryptSea(encrypted, "old-token")).toBe("data:text/plain;base64,aGVsbG8=");
+    });
+
+    it("rejects a wrong password", () => {
+      expect(() => decryptSea(encrypted, "wrong")).toThrow();
     });
   });
 });

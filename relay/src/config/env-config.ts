@@ -29,13 +29,6 @@ export const config = {
       }
       return port;
     })(),
-    publicPort: (() => {
-      const port = parseInt(process.env.PUBLIC_PORT || "");
-      if (isNaN(port) || port <= 0 || port >= 65536) {
-        return null;
-      }
-      return port;
-    })(),
     publicPath: process.env.RELAY_PATH || "public",
     nodeEnv: process.env.NODE_ENV || "development",
     welcomeMessage:
@@ -50,19 +43,6 @@ export const config = {
     name: process.env.RELAY_NAME || "delay",
     endpoint: process.env.RELAY_HOST || ip.address(),
     environment: process.env.NODE_ENV || "development",
-    protected: process.env.RELAY_PROTECTED === "true",
-    // Zen peers
-    peers: (() => {
-      const peersEnv = process.env.GUN_PEERS || process.env.RELAY_PEERS;
-      if (peersEnv) {
-        return peersEnv
-          .split(",")
-          .map((p) => p.trim())
-          .filter((p) => p.length > 0);
-      }
-      // Default public Gun peers
-      return [];
-    })(),
   },
 
   // ============================================================================
@@ -108,19 +88,13 @@ export const config = {
   },
 
   // ============================================================================
-  // GUN DB / STORAGE CONFIGURATION
+  // STORAGE CONFIGURATION
   // ============================================================================
 
   storage: {
     dataDir: process.env.DATA_DIR || path.join(process.cwd(), "data"),
-    disableRadisk: process.env.DISABLE_RADISK === "true",
     maxStorageGB: parseFloat(process.env.RELAY_MAX_STORAGE_GB || "0") || 0,
     storageWarningThreshold: parseFloat(process.env.RELAY_STORAGE_WARNING_THRESHOLD || "80") || 80,
-  },
-
-  relayKeys: {
-    seaKeypair: process.env.RELAY_SEA_KEYPAIR,
-    seaKeypairPath: process.env.RELAY_SEA_KEYPAIR_PATH,
   },
 
   // ============================================================================
@@ -128,19 +102,10 @@ export const config = {
   // ============================================================================
 
   wormhole: {
-    enabled: process.env.WORMHOLE_ENABLED === "true" || false,
     cleanupEnabled: process.env.WORMHOLE_CLEANUP_ENABLED !== "false",
     cleanupIntervalMs:
       parseInt(process.env.WORMHOLE_CLEANUP_INTERVAL_MS || "3600000") || 60 * 60 * 1000,
     maxAgeSecs: parseInt(process.env.WORMHOLE_MAX_AGE_SECS || "86400") || 24 * 60 * 60,
-  },
-
-  // ============================================================================
-  // REPLICATION / NETWORK CONFIGURATION
-  // ============================================================================
-
-  replication: {
-    autoReplication: process.env.AUTO_REPLICATION !== "false",
   },
 
   // ============================================================================
@@ -157,16 +122,6 @@ export const config = {
   package: {
     version: process.env.npm_package_version || "1.0.0",
   },
-
-  // ============================================================================
-  // ZEN CONFIGURATION
-  // ============================================================================
-
-  zen: {
-    path: process.env.ZEN_PATH || "/zen",
-    dataDir: process.env.ZEN_DATA_DIR || path.join(process.env.DATA_DIR || "data", "zendata"),
-    enabled: process.env.ZEN_ENABLED !== "false",
-  },
 };
 
 // ============================================================================
@@ -178,10 +133,6 @@ export const relayConfig = config.relay;
 export const ipfsConfig = config.ipfs;
 export const authConfig = config.auth;
 export const storageConfig = config.storage;
-export const relayKeysConfig = config.relayKeys;
 export const wormholeConfig = config.wormhole;
-export const replicationConfig = config.replication;
-export const loggingConfig = config.logging;
 export const packageConfig = config.package;
-export const zenConfig = config.zen;
 

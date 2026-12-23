@@ -9,15 +9,13 @@
 
 ----
 
-**Delay** is a production-ready connection hub that unifies **Zen**, **GunDB**, and **IPFS** into a single decentralized solution.
+**Delay** is an **IPFS** relay with an admin dashboard and the transfer rendezvous used by [Freehole](https://github.com/scobru/freehole).
 
 ## Features
 
-- **Zen-Native** — Deep integration with Zen's cryptographic primitives, DataBase wrapper, and identity resolution
-- **GunDB Relay** — WebSocket relay with SQLite/RADISK persistence and WebRTC support
 - **IPFS Integration** — Upload, pin, manage, and preview IPFS content via REST API
 - **Admin Dashboard** — Modern React-based UI for monitoring and management
-- **Network Federation** — Relay discovery, storage proofs, and reputation system
+- **Freehole Transfers** — Encrypted rendezvous between sender and receiver
 
 ---
 
@@ -92,8 +90,6 @@ See **[Environment Variables](./docs/ENVIRONMENT_VARIABLES.md)** for complete re
 | **[API Reference](./docs/API.md)** | Complete REST API documentation |
 | **[Environment Variables](./docs/ENVIRONMENT_VARIABLES.md)** | All configuration options |
 | **[Node Operator Guide](./docs/NODE_OPERATOR_GUIDE.md)** | Run your own relay |
-| **[Network Federation](./docs/NETWORK_FEDERATION.md)** | Relay discovery & reputation |
-| **[Relay Keys](./docs/RELAY_KEYS.md)** | Keypair configuration |
 
 ---
 
@@ -103,7 +99,6 @@ See **[Environment Variables](./docs/ENVIRONMENT_VARIABLES.md)** for complete re
 
 | Endpoint                   | Description               |
 | -------------------------- | ------------------------- |
-| `GET /zen`                 | WebSocket for Zen clients |
 | `GET /health`              | Health check              |
 | `GET /api/v1/system/stats` | System statistics         |
 
@@ -144,13 +139,13 @@ Full API documentation at `/endpoints` or see **[API Reference](./docs/API.md)**
 
 This monorepo consists of two primary components:
 
-- **[`relay/`](./relay)**: The core server application (Zen, GunDB, IPFS connection hub).
+- **[`relay/`](./relay)**: The core server application (IPFS relay, dashboard and Freehole rendezvous).
 - **[`sdk/`](./sdk)**: The TypeScript/JavaScript Client SDK (`@delay/sdk`) for building apps that connect to the relay.
 
 ```
 delay/
 ├── relay/                 # Server Application
-│   ├── src/               # Express + Gun bootstrap, REST endpoints, Admin UI
+│   ├── src/               # Express bootstrap, REST endpoints, Admin UI
 │   └── docs/              # API and Node operator documentation
 ├── sdk/                   # TypeScript/JavaScript SDK
 │   ├── src/               # SDK source code
@@ -163,7 +158,6 @@ delay/
 ## Troubleshooting
 
 | IPFS UDP buffer warning     | Increase host `net.core.rmem_max` to 7500000 |
-| Zen clients fail to connect | `wscat -c ws://localhost:8420/zen`            |
 | IPFS API unauthorized       | Check `IPFS_API_TOKEN`                        |
 | Admin UI "token required"   | Enter token at `/admin` first                 |
 
