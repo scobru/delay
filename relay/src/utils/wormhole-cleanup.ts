@@ -237,8 +237,9 @@ async function checkTransferCompleted(zen: any, code: string): Promise<boolean> 
 
 /**
  * Unpin a CID from IPFS
+ * @returns false if the IPFS node did not answer, so the caller can retry
  */
-async function unpinFromIPFS(cid: string): Promise<void> {
+export async function unpinFromIPFS(cid: string): Promise<boolean> {
   try {
     const response = await fetch(`${ipfsConfig.apiUrl}/api/v0/pin/rm?arg=${cid}`, {
       method: "POST",
@@ -255,7 +256,9 @@ async function unpinFromIPFS(cid: string): Promise<void> {
     } else {
       log.debug({ cid }, "📌 Successfully unpinned from IPFS");
     }
+    return true;
   } catch (err) {
     log.warn({ err, cid }, "⚠️ Failed to unpin from IPFS (node may be unavailable)");
+    return false;
   }
 }

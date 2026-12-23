@@ -117,6 +117,17 @@ See **[Environment Variables](./docs/ENVIRONMENT_VARIABLES.md)** for complete re
 | `POST /api/v1/ipfs/pin/add`          | Pin content                                              |
 | `GET /api/v1/ipfs/pin/ls`            | List pins                                                |
 
+### Freehole Transfers
+
+Rendezvous for [Freehole](https://github.com/scobru/freehole): one encrypted message and one reply per transfer. The id is a hash of the sync code, so the relay never sees codes or file names. Transfers expire after `WORMHOLE_MAX_AGE_SECS` (default 24h) and their IPFS files are unpinned, unless `WORMHOLE_CLEANUP_ENABLED=false`.
+
+| Endpoint                          | Description                                                              |
+| --------------------------------- | ------------------------------------------------------------------------ |
+| `POST /api/v1/wormhole/:id`       | Create a transfer (`{ data, cid? }`; `cid` requires admin token/API key) |
+| `GET /api/v1/wormhole/:id`        | Read the message                                                         |
+| `POST /api/v1/wormhole/:id/reply` | Reply once (`{ data }`); unpins the transfer's file                      |
+| `GET /api/v1/wormhole/:id/reply`  | Wait up to 25s for the reply                                             |
+
 ### User Uploads & Metadata
 
 | Endpoint                                              | Description                    |
