@@ -1196,7 +1196,7 @@ function Files() {
                       <iframe src={preview.url} title="PDF Preview" className="w-full h-[60vh] rounded-lg" />
                     )}
                     {(preview.type.startsWith('text/') || preview.type.includes('json')) && (
-                      <iframe src={preview.url} title="Text Preview" className="w-full h-[60vh] bg-transparent rounded-lg" />
+                      <iframe src={preview.url} title="Text Preview" sandbox="" className="w-full h-[60vh] bg-transparent rounded-lg" />
                     )}
                     {!preview.type.match(/image|video|audio|pdf|text|json/) && (
                       <div className="text-center py-20 px-10">

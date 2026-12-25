@@ -106,6 +106,13 @@ export default async (app: express.Application) => {
     `🌐 IPFS Proxy Configuration`
   );
 
+  // Anyone can put a page on IPFS. Without this it would run on the dashboard's origin, where
+  // the admin password is stored.
+  app.use(["/ipfs", "/ipns", `${baseRoute}/ipfs`], (_req, res, next) => {
+    res.setHeader("Content-Security-Policy", "sandbox allow-scripts");
+    next();
+  });
+
   // IPFS Gateway handler with direct IPFS API fallback
   app.get("/ipfs/:cid", async (req: Request, res: Response, next: NextFunction) => {
     const { cid } = req.params;

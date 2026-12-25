@@ -57,6 +57,7 @@ export const config = {
     pinTimeoutMs: parseInt(process.env.IPFS_PIN_TIMEOUT_MS || "120000") || 120000,
     maxFileSizeMB: parseInt(process.env.IPFS_MAX_FILE_SIZE_MB || "100") || 100,
     uploadTimeoutMs: parseInt(process.env.IPFS_UPLOAD_TIMEOUT_MS || "60000") || 60000,
+    publicUploads: process.env.PUBLIC_UPLOADS === "true",
     // Parsed IPFS API URL components
     apiHost: (() => {
       try {

@@ -3,6 +3,7 @@ import http from "http";
 import { loggers } from "../../utils/logger";
 import type { CustomRequest, IpfsRequestOptions } from "./types";
 import { IPFS_API_TOKEN, getContentTypeFromExtension, detectContentType } from "./utils";
+import { adminOrApiKeyAuthMiddleware } from "../../middleware/admin-or-api-key-auth";
 import { getSystemHash } from "../../utils/system-hashes-store";
 
 const MAX_JSON_SIZE = 5 * 1024 * 1024; // 5MB maximum size for parsing JSON into memory
@@ -195,8 +196,9 @@ router.get(
 
 /**
  * Custom IPFS API endpoints with better error handling
+ * SECURED: reaches every IPFS API command (pin/rm, config, shutdown).
  */
-router.post("/api/:endpoint(*)", async (req: CustomRequest, res: Response) => {
+router.post("/api/:endpoint(*)", adminOrApiKeyAuthMiddleware, async (req: CustomRequest, res: Response) => {
   try {
     const endpoint = req.params.endpoint as string;
     const requestOptions: IpfsRequestOptions = {

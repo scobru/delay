@@ -72,6 +72,15 @@ Create a `.env` file with essential variables:
 | `ADMIN_PASSWORD` | Admin token for all routes | _(required)_            |
 | `IPFS_API_URL`   | IPFS API endpoint          | `http://127.0.0.1:5001` |
 | `RELAY_PORT`     | HTTP port                  | `8420`                  |
+| `PUBLIC_UPLOADS` | Uploads without a token    | `false`                 |
+
+The admin password is never built into the image: set `ADMIN_PASSWORD` in the environment (for CapRover, under **App Configs**), or admin access stays off.
+
+A relay for [Freehole](https://github.com/scobru/freehole) needs `PUBLIC_UPLOADS=true`, because a token in a public site is not a secret. Uploads without a token only allow `POST /api/v1/ipfs/upload` and have these limits:
+
+- 20 uploads per hour per IP, up to `IPFS_MAX_FILE_SIZE_MB` each.
+- Refused once the IPFS repository reaches `RELAY_MAX_STORAGE_GB` (10 if not set). Unpinned files count until garbage collection runs (dashboard, or `POST /api/v1/ipfs/repo/gc`).
+- Unpinned when the recipient has the file, or after `WORMHOLE_MAX_AGE_SECS`.
 
 See **[Environment Variables](./docs/ENVIRONMENT_VARIABLES.md)** for complete reference.
 
@@ -106,7 +115,7 @@ See **[Environment Variables](./docs/ENVIRONMENT_VARIABLES.md)** for complete re
 
 | Endpoint                             | Description                                              |
 | ------------------------------------ | -------------------------------------------------------- |
-| `POST /api/v1/ipfs/upload`           | Upload single file                                       |
+| `POST /api/v1/ipfs/upload`           | Upload single file (no token if `PUBLIC_UPLOADS=true`)   |
 | `POST /api/v1/ipfs/upload-directory` | Upload multiple files as directory (maintains structure) |
 | `GET /api/v1/ipfs/cat/:cid`          | Stream content                                           |
 | `POST /api/v1/ipfs/pin/add`          | Pin content                                              |
@@ -118,7 +127,7 @@ Rendezvous for [Freehole](https://github.com/scobru/freehole): one encrypted mes
 
 | Endpoint                          | Description                                                              |
 | --------------------------------- | ------------------------------------------------------------------------ |
-| `POST /api/v1/wormhole/:id`       | Create a transfer (`{ data, cid? }`; `cid` requires admin token/API key) |
+| `POST /api/v1/wormhole/:id`       | Create a transfer (`{ data, cid? }`; `cid` requires admin token/API key, unless it is a new public upload) |
 | `GET /api/v1/wormhole/:id`        | Read the message                                                         |
 | `POST /api/v1/wormhole/:id/reply` | Reply once (`{ data }`); unpins the transfer's file                      |
 | `GET /api/v1/wormhole/:id/reply`  | Wait up to 25s for the reply                                             |

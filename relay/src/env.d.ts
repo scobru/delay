@@ -18,6 +18,7 @@ declare namespace NodeJS {
     IPFS_GATEWAY_URL?: string;
     IPFS_API_TOKEN?: string;
     IPFS_PIN_TIMEOUT_MS?: string;
+    PUBLIC_UPLOADS?: string;
 
     // Storage Limits
     RELAY_MAX_STORAGE_GB?: string;
