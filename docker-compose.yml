@@ -27,7 +27,7 @@ services:
       # ============================================================================
       # AUTHENTICATION
       # ============================================================================
-      - ADMIN_PASSWORD=shogun2025
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:?Set ADMIN_PASSWORD, for example with openssl rand -hex 32}
       # ============================================================================
       # MODULE ENABLED FLAGS (true/false to enable/disable modules)
       # ============================================================================
@@ -42,8 +42,8 @@ services:
       - IPFS_PATH=/data/ipfs
       - IPFS_API_URL=http://127.0.0.1:5001
       - IPFS_GATEWAY_URL=http://127.0.0.1:8080
-      - IPFS_API_TOKEN=shogun2025
-      - IPFS_API_KEY=shogun2025
+      - IPFS_API_TOKEN=${IPFS_API_TOKEN:-}
+      - PUBLIC_UPLOADS=${PUBLIC_UPLOADS:-false}
       - IPFS_MAX_FILE_SIZE_MB=${IPFS_MAX_FILE_SIZE_MB:-100}
       - IPFS_UPLOAD_TIMEOUT_MS=${IPFS_UPLOAD_TIMEOUT_MS:-60000}
       # - HOLSTER_RELAY_STORAGE_PATH=/app/relay/holster-data removed

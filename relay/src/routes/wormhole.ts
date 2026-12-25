@@ -99,6 +99,27 @@ export function startTransferExpiry(): void {
   setInterval(run, wormholeConfig.cleanupIntervalMs).unref();
 }
 
+/**
+ * Make a public upload expire like a transfer. It is stored under its cid, which is never a
+ * valid transfer id, until a transfer claims it.
+ */
+export async function trackPublicUpload(cid: string): Promise<void> {
+  transfers.set(cid, { data: "", cid, createdAt: Date.now() });
+  await saveTransfers();
+}
+
+// Transfer ids and cids share the map, so check that this entry is an upload.
+function isUnclaimedUpload(cid: string): boolean {
+  return transfers.get(cid)?.cid === cid;
+}
+
+/** Keep a public upload that an admin uploaded or pinned too. */
+export async function untrackPublicUpload(cid: string): Promise<void> {
+  if (!isUnclaimedUpload(cid)) return;
+  transfers.delete(cid);
+  await saveTransfers();
+}
+
 const router: Router = Router();
 
 const writeLimiter = rateLimit({
@@ -123,13 +144,15 @@ function validateData(req: Request, res: Response, next: NextFunction) {
   res.status(400).json({ success: false, error: "Invalid data" });
 }
 
-// A cid is unpinned on expiry, so setting one takes the same token as unpinning.
+// A cid is unpinned on expiry, so setting one takes the same token as unpinning. The only
+// exception is a public upload that no transfer has claimed yet.
 function authorizeCid(req: Request, res: Response, next: NextFunction) {
   const { cid } = req.body;
   if (cid === undefined) return next();
   if (typeof cid !== "string" || !/^[A-Za-z0-9]{46,100}$/.test(cid)) {
     return res.status(400).json({ success: false, error: "Invalid cid" });
   }
+  if (isUnclaimedUpload(cid)) return next();
   return adminOrApiKeyAuthMiddleware(req, res, next);
 }
 
@@ -142,6 +165,7 @@ router.post("/:id", writeLimiter, validateData, authorizeCid, async (req, res) =
     return res.status(503).json({ success: false, error: "Too many active transfers" });
   }
   const { data, cid } = req.body;
+  if (isUnclaimedUpload(cid)) transfers.delete(cid);
   transfers.set(id, { data, cid, createdAt: Date.now() });
   if (cid) await saveTransfers();
   res.status(201).json({ success: true });

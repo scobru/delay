@@ -4,6 +4,7 @@ import { loggers } from "../../utils/logger";
 import { authConfig } from "../../config";
 import { IPFS_API_TOKEN } from "./utils";
 import type { IpfsRequestOptions } from "./types";
+import { untrackPublicUpload } from "../wormhole";
 import { getSystemHashesMap, removeSystemHash } from "../../utils/system-hashes-store";
 
 const router: Router = Router();
@@ -48,6 +49,7 @@ router.post("/pin/add", adminOrApiKeyAuthMiddleware, async (req, res) => {
       ipfsRes.on("end", () => {
         try {
           const result = JSON.parse(data);
+          if (ipfsRes.statusCode === 200) void untrackPublicUpload(cid);
           res.json({ success: true, message: "CID pinned successfully", result });
         } catch (parseError) {
           res

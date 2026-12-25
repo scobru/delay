@@ -35,8 +35,8 @@ cd "$(dirname "$0")/.."
 # Create logs directory if it doesn't exist
 mkdir -p logs
 
-# Set default admin password if not provided
-export ADMIN_PASSWORD=${ADMIN_PASSWORD:-"shogun-admin-2024"}
+# Generate an admin password if not provided
+export ADMIN_PASSWORD=${ADMIN_PASSWORD:-$(openssl rand -hex 32)}
 
 print_status "Building Shogun Relay Docker image..."
 
@@ -106,7 +106,7 @@ case "${1:-docker}" in
         echo "  help     - Show this help"
         echo ""
         echo "Environment Variables:"
-        echo "  ADMIN_PASSWORD - Set admin password (default: shogun-admin-2024)"
+        echo "  ADMIN_PASSWORD - Set admin password (default: random, printed at the end)"
         ;;
     *)
         print_error "Unknown command: $1"

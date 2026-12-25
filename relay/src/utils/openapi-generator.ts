@@ -313,9 +313,10 @@ export function generateOpenAPISpec(baseUrl: string = "http://localhost:8421"): 
         post: {
           tags: ["IPFS"],
           summary: "Upload file to IPFS",
-          description: `Upload a single file to IPFS. Supports two authentication methods:
+          description: `Upload a single file to IPFS. Supports these authentication methods:
 1. **Admin Upload**: Use \`Authorization: Bearer <ADMIN_PASSWORD>\` (no signature required)
-2. **API Key Upload**: Use \`X-API-Key\` header.`,
+2. **API Key Upload**: Use \`Authorization: Bearer <API_KEY>\`
+3. **Public Upload**: No token, only if the relay sets \`PUBLIC_UPLOADS=true\`. Rate limited, and the file expires.`,
           operationId: "uploadToIPFS",
           security: [{ bearerAuth: [] }, { tokenHeader: [] }],
           requestBody: {
