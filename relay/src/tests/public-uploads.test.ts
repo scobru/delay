@@ -152,4 +152,19 @@ describe("Public uploads", () => {
     expect((await upload()).status).toBe(429);
     expect((await upload("test-password")).status).toBe(200);
   });
+
+  it("returns 405 with Allow: POST for non-POST requests to /ipfs/upload", async () => {
+    const res = await request(app).get("/ipfs/upload");
+    expect(res.status).toBe(405);
+    expect(res.headers.allow).toBe("POST");
+    expect(res.body.success).toBe(false);
+  });
+
+  it("returns 503 when repo/stat fails or omits numeric RepoSize", async () => {
+    ipfsRequest.mockRejectedValueOnce(new Error("IPFS API returned status 500: invalid size"));
+    expect((await upload()).status).toBe(503);
+
+    ipfsRequest.mockResolvedValueOnce({});
+    expect((await upload()).status).toBe(503);
+  });
 });

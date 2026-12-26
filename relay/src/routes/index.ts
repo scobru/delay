@@ -1013,7 +1013,7 @@ export default async (app: express.Application) => {
       success: false,
       message: "API endpoint non trovato",
       data: {
-        path: req.path,
+        path: req.originalUrl.split("?")[0],
         method: req.method,
         availableEndpoints: [
           // Health & System
