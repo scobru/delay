@@ -1003,43 +1003,6 @@ export default async (app: express.Application) => {
     }
   );
 
-  /**
-   * GET /api/v1/admin/config/env
-   * Read the current .env file contents
-   * Admin only
-   */
-  app.get(
-    `${baseRoute}/admin/config/env`,
-    tokenAuthMiddleware,
-    async (req: Request, res: Response) => {
-      try {
-        const { readEnvFile, parseEnvFile } = await import("../utils/runtime-config");
-
-        const content = await readEnvFile();
-        if (content === null) {
-          return res.status(404).json({
-            success: false,
-            error: ".env file not found",
-          });
-        }
-
-        const parsed = parseEnvFile(content);
-
-        res.json({
-          success: true,
-          raw: content,
-          parsed,
-        });
-      } catch (error: any) {
-        loggers.server.error({ err: error }, "Failed to read .env file");
-        res.status(500).json({
-          success: false,
-          error: error.message || "Internal server error",
-        });
-      }
-    }
-  );
-
   loggers.server.info(`✅ Admin routes registered`);
 
   // Users (observed users on relay) - must be before catch-all

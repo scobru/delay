@@ -105,54 +105,6 @@ export function requiresRestart(key: string): boolean {
 // ============================================================================
 
 /**
- * Read the .env file contents
- */
-export async function readEnvFile(): Promise<string | null> {
-  try {
-    const envPath = path.join(process.cwd(), ".env");
-    return await fs.promises.readFile(envPath, "utf-8");
-  } catch (error: any) {
-    if (error.code === "ENOENT") {
-      return null;
-    }
-    loggers.server.error({ err: error }, "Failed to read .env file");
-    return null;
-  }
-}
-
-/**
- * Parse .env file into key-value pairs
- */
-export function parseEnvFile(content: string): Record<string, string> {
-  const result: Record<string, string> = {};
-  const lines = content.split("\n");
-
-  for (const line of lines) {
-    const trimmed = line.trim();
-    // Skip comments and empty lines
-    if (!trimmed || trimmed.startsWith("#")) continue;
-
-    const eqIndex = trimmed.indexOf("=");
-    if (eqIndex > 0) {
-      const key = trimmed.substring(0, eqIndex).trim();
-      let value = trimmed.substring(eqIndex + 1).trim();
-
-      // Remove surrounding quotes if present
-      if (
-        (value.startsWith('"') && value.endsWith('"')) ||
-        (value.startsWith("'") && value.endsWith("'"))
-      ) {
-        value = value.slice(1, -1);
-      }
-
-      result[key] = value;
-    }
-  }
-
-  return result;
-}
-
-/**
  * Update a value in the .env file
  * @returns true if successful
  */
@@ -238,13 +190,20 @@ export function getAllConfig(): ConfigInfo[] {
     return "Other";
   };
 
+  // The dashboard only needs to know that a secret is set, so its value is never returned.
+  const isSecret = (key: string) => /PASSWORD|TOKEN|KEY/.test(key);
+
   return allKeys.map((key) => {
     const hasRuntimeOverride = runtimeOverrides.has(key);
     const envValue = process.env[key];
 
     return {
       key,
-      value: hasRuntimeOverride ? runtimeOverrides.get(key) : envValue,
+      value: hasRuntimeOverride
+        ? runtimeOverrides.get(key)
+        : envValue && isSecret(key)
+          ? ""
+          : envValue,
       source: hasRuntimeOverride ? "runtime" : envValue !== undefined ? "env" : "default",
       hotReloadable: isHotReloadable(key),
       category: categorize(key),
