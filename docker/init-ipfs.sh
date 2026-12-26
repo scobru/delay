@@ -178,8 +178,8 @@ if [ ! -f "$IPFS_PATH/config" ]; then
     /usr/local/bin/ipfs config --json API.HTTPHeaders.Access-Control-Allow-Origin '["*"]' 2>/dev/null
     /usr/local/bin/ipfs config --json API.HTTPHeaders.Access-Control-Allow-Methods '["PUT", "POST", "GET"]' 2>/dev/null
     /usr/local/bin/ipfs config --json API.HTTPHeaders.Access-Control-Allow-Headers '["Authorization"]' 2>/dev/null
-    /usr/local/bin/ipfs config Datastore.GCPeriod '"6h"' 2>/dev/null
-    /usr/local/bin/ipfs config Datastore.StorageMax '"10GB"' 2>/dev/null
+    /usr/local/bin/ipfs config Datastore.GCPeriod 6h 2>/dev/null
+    /usr/local/bin/ipfs config Datastore.StorageMax 10GB 2>/dev/null
     set -e  # Re-enable exit on error
     
     # Configure API authentication using custom token
@@ -274,7 +274,16 @@ else
         /usr/local/bin/ipfs config --json Swarm.ConnMgr.HighWater 40 2>/dev/null
         /usr/local/bin/ipfs config --json Swarm.ConnMgr.LowWater 10 2>/dev/null
         /usr/local/bin/ipfs config --json Swarm.ConnMgr.GracePeriod '"2m"' 2>/dev/null
-        /usr/local/bin/ipfs config Datastore.GCPeriod '"6h"' 2>/dev/null
+        /usr/local/bin/ipfs config Datastore.GCPeriod 6h 2>/dev/null
+        # Repair Datastore.StorageMax if a previous init wrote literal quotes (e.g. "\"10GB\"")
+        CURRENT_STORAGE_MAX=$(/usr/local/bin/ipfs config Datastore.StorageMax 2>/dev/null || true)
+        case "$CURRENT_STORAGE_MAX" in
+            \"*\")
+                CLEAN_STORAGE_MAX="${CURRENT_STORAGE_MAX#\"}"
+                CLEAN_STORAGE_MAX="${CLEAN_STORAGE_MAX%\"}"
+                /usr/local/bin/ipfs config Datastore.StorageMax "${CLEAN_STORAGE_MAX:-10GB}" 2>/dev/null
+                ;;
+        esac
         set -e  # Re-enable exit on error
         
         # Update API authentication headers

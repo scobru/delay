@@ -34,7 +34,10 @@ const PUBLIC_STORAGE_LIMIT = (storageConfig.maxStorageGB || 10) * 1024 ** 3;
 
 async function requireFreeStorage(_req: Request, res: Response, next: NextFunction) {
   try {
-    const stat = (await ipfsRequest("/api/v0/repo/stat?size-only=true")) as { RepoSize: number };
+    const stat = (await ipfsRequest("/api/v0/repo/stat?size-only=true")) as { RepoSize?: unknown };
+    if (typeof stat?.RepoSize !== "number" || !Number.isFinite(stat.RepoSize)) {
+      throw new Error("Invalid IPFS repo/stat response");
+    }
     if (stat.RepoSize < PUBLIC_STORAGE_LIMIT) return next();
     loggers.server.warn({ repoSize: stat.RepoSize }, "Public upload refused: storage is full");
     res.status(507).json({ success: false, error: "Relay storage is full" });
@@ -174,5 +177,13 @@ router.post(
     }
   }
 );
+
+router.all("/upload", (req: Request, res: Response, next: NextFunction) => {
+  if (req.method === "OPTIONS") return next();
+  res
+    .setHeader("Allow", "POST")
+    .status(405)
+    .json({ success: false, error: "Method not allowed. Use POST /api/v1/ipfs/upload." });
+});
 
 export default router;
