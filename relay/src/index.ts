@@ -16,7 +16,12 @@ import {
 
 import { startTransferExpiry } from "./routes/wormhole";
 import { tokenAuthMiddleware } from "./middleware/token-auth";
-import { createProductionErrorHandler, isOriginAllowed, validateAdminToken } from "./utils/security";
+import {
+  createProductionErrorHandler,
+  isAdminPasswordConfigured,
+  isOriginAllowed,
+  validateAdminToken,
+} from "./utils/security";
 
 // Route Imports
 
@@ -312,6 +317,10 @@ async function initializeServer() {
   const server = await startServer();
 
   startTransferExpiry();
+
+  if (!isAdminPasswordConfigured()) {
+    loggers.server.warn("Admin access is off: set ADMIN_PASSWORD to a new, random value");
+  }
 
   // Esponi le funzioni helper per le route
   app.set("addSystemLog", addSystemLog);

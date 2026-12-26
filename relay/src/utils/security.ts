@@ -17,14 +17,27 @@ const log = loggers.server || console;
 let adminPasswordHash: string | null = null;
 let isAdminConfigured: boolean = false;
 
+// SHA-256 of passwords that were published in this repository's files. They never give access.
+const PUBLISHED_PASSWORD_HASHES = [
+  "2ccee0016eaf102612e7fc39b7bec44f15a68ff809e4b96f45892d4b804c6505",
+  "424ed7d0786a6efcc65ab63e2ecd16c4593199b9148013cf1723b7caff0fb257",
+  "816479fd7060d97d9b663b3e5728cb0930f703ca3a855faf6c8f2400e388611f",
+];
+
 /**
  * Get stored admin password hash (or compute on first use)
  * Clears the raw process.env.ADMIN_PASSWORD from memory for security.
  */
 export function getAdminPasswordHash(): string | null {
   if (!adminPasswordHash && process.env.ADMIN_PASSWORD) {
-    adminPasswordHash = hashToken(process.env.ADMIN_PASSWORD);
-    isAdminConfigured = true;
+    // docker/build-and-run.sh passes the password with quotes around it
+    const unquoted = process.env.ADMIN_PASSWORD.trim().replace(/^"(.*)"$/, "$1");
+    if (PUBLISHED_PASSWORD_HASHES.includes(hashToken(unquoted))) {
+      log.error("ADMIN_PASSWORD is a published default: admin access is off until you change it");
+    } else {
+      adminPasswordHash = hashToken(process.env.ADMIN_PASSWORD);
+      isAdminConfigured = true;
+    }
     // Clear raw password from memory immediately after hashing
     process.env.ADMIN_PASSWORD = "";
   }
